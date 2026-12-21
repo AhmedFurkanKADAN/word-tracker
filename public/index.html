@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>B1+ → B2 | 1.000 İngilizce Kelime Takip</title>
+  <meta name="description" content="İki cihaz arasında canlı senkronize 1.000 İngilizce kelime çalışma, kart ve takip uygulaması." />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">B2</div>
+        <div class="brand-text">
+          <h1 class="brand-title">B1+ → B2 Kelime Takip</h1>
+          <p class="brand-sub">1.000 İngilizce Kelime • İki Cihaz Canlı Senkron</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="syncPill" class="sync-pill is-local" title="Senkronizasyon ayarlarını aç">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="syncText" class="sync-pill-text">Yerel Mod</span>
+        </button>
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Açık temaya geç" aria-label="Tema değiştir">☀️</button>
+        <button type="button" id="settingsBtn" class="icon-btn" title="Ayarlar" aria-label="Ayarlar">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- Profil Kartları (JS tarafından doldurulur) -->
+    <section id="profileBar" class="profile-bar" aria-label="Profil seçimi"></section>
+
+    <!-- İstatistikler & Günlük Hedef -->
+    <section class="stats-grid" aria-label="İlerleme özeti">
+      <div class="stat-card is-green">
+        <span class="stat-label">✓ Öğrenilen</span>
+        <div id="statMastered" class="stat-value">0</div>
+        <div id="statMasteredSub" class="stat-sub">%0 tamamlandı</div>
+      </div>
+
+      <div class="stat-card is-amber">
+        <span class="stat-label">↺ Tekrar Listesi</span>
+        <div id="statReview" class="stat-value">0</div>
+        <div class="stat-sub">Gözden geçirilecek</div>
+      </div>
+
+      <div class="stat-card is-muted">
+        <span class="stat-label">• Kalan Yeni</span>
+        <div id="statNew" class="stat-value">1000</div>
+        <div class="stat-sub">Henüz işaretlenmedi</div>
+      </div>
+
+      <div class="goal-card">
+        <div class="goal-head">
+          <span id="goalTitle" class="goal-title">Günlük Hedef</span>
+          <span id="goalCount" class="goal-count">0 / 25</span>
+        </div>
+        <div class="goal-track">
+          <div id="goalFill" class="goal-fill"></div>
+        </div>
+        <div class="goal-foot">
+          <span id="goalFootText">Hedefe 25 kelime kaldı</span>
+          <button type="button" id="goalEditBtn" class="goal-edit-link">Hedefi düzenle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Görünüm Sekmeleri -->
+    <nav id="modeTabs" class="mode-tabs" role="tablist" aria-label="Çalışma modu">
+      <button type="button" class="mode-tab is-active" data-mode="list" role="tab" aria-selected="true">📋 Liste</button>
+      <button type="button" class="mode-tab" data-mode="flashcards" role="tab" aria-selected="false">🗂️ Kartlar</button>
+      <button type="button" class="mode-tab" data-mode="compare" role="tab" aria-selected="false">🤝 Karşılaştır</button>
+    </nav>
+
+    <!-- Filtre / Arama Çubuğu -->
+    <section id="toolbar" class="toolbar" aria-label="Arama ve filtreler">
+      <div class="toolbar-top">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Kelime, Türkçe anlam, örnek veya #no ara..."
+            autocomplete="off"
+          />
+          <button type="button" id="searchClearBtn" class="search-clear hidden" aria-label="Aramayı temizle">×</button>
+        </div>
+
+        <select id="categorySelect" class="select" aria-label="Kategori filtresi">
+          <option value="all">Tüm Kategoriler</option>
+        </select>
+
+        <select id="sortSelect" class="select" aria-label="Sıralama">
+          <option value="id-asc">Sıra: 1 → 1000</option>
+          <option value="id-desc">Sıra: 1000 → 1</option>
+          <option value="az">İngilizce: A → Z</option>
+          <option value="za">İngilizce: Z → A</option>
+          <option value="review-first">Önce Tekrar Edilecekler</option>
+        </select>
+
+        <button type="button" id="randomBtn" class="btn btn-secondary">🎲 Rastgele</button>
+      </div>
+
+      <div class="toolbar-bottom">
+        <div id="filterChips" class="filter-chips" role="group" aria-label="Durum filtresi"></div>
+        <div id="listMetaText" class="list-meta-text"></div>
+      </div>
+    </section>
+
+    <!-- Liste Görünümü -->
+    <section id="listView" aria-label="Kelime listesi">
+      <div id="wordGrid" class="word-grid"></div>
+      <nav id="pagination" class="pagination" aria-label="Sayfalama"></nav>
+    </section>
+
+    <!-- Flashcard (Kart) Görünümü -->
+    <section id="flashcardView" class="hidden" aria-label="Bilgi kartları">
+      <div class="flashcard-panel">
+        <div class="fc-top-bar">
+          <div id="fcCounter" class="fc-counter">1 <span>/ 1000</span></div>
+          <div class="fc-top-actions">
+            <button type="button" id="fcShuffleBtn" class="btn btn-secondary btn-sm">🔀 Karıştır</button>
+            <button type="button" id="fcRestartBtn" class="btn btn-secondary btn-sm">↺ Başa Dön</button>
+          </div>
+        </div>
+
+        <div class="fc-progress-track">
+          <div id="fcProgressFill" class="fc-progress-fill"></div>
+        </div>
+
+        <div id="fcEmpty" class="empty-state hidden">
+          <div class="empty-state-icon">🗂️</div>
+          <h3>Bu filtrede kart bulunamadı</h3>
+          <p>Farklı bir kategori, durum veya arama ifadesi seçerek tekrar dene.</p>
+        </div>
+
+        <div id="fcStageWrap" class="fc-stage">
+          <div id="fcCard" class="fc-card" tabindex="0" role="button" aria-label="Kartı çevir">
+            <!-- Ön Yüz -->
+            <div class="fc-face fc-front">
+              <div class="fc-face-top">
+                <div id="fcFrontMeta" class="fc-badges"></div>
+                <button type="button" id="fcFrontSpeakBtn" class="speak-btn" data-speak="" title="Telaffuzu dinle" aria-label="Telaffuzu dinle">🔊</button>
+              </div>
+              <div class="fc-center">
+                <div id="fcWord" class="fc-word"></div>
+              </div>
+              <div class="fc-flip-hint">Anlamı görmek için karta dokun veya Boşluk tuşuna bas</div>
+            </div>
+
+            <!-- Arka Yüz -->
+            <div class="fc-face fc-back">
+              <div class="fc-face-top">
+                <div id="fcBackMeta" class="fc-badges"></div>
+                <button type="button" id="fcBackSpeakBtn" class="speak-btn" data-speak="" title="Telaffuzu dinle" aria-label="Telaffuzu dinle">🔊</button>
+              </div>
+              <div class="fc-center">
+                <div id="fcMeaning" class="fc-meaning"></div>
+                <div class="fc-ex-box">
+                  <span id="fcExEn" class="fc-ex-en"></span>
+                  <span id="fcExTr" class="fc-ex-tr"></span>
+                </div>
+              </div>
+              <div class="fc-flip-hint">Ön yüze dönmek için tekrar dokun</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="fcControlsWrap" class="fc-controls">
+          <button type="button" id="fcPrevBtn" class="fc-nav-btn" aria-label="Önceki kart">‹</button>
+          <div class="fc-action-group">
+            <button type="button" id="fcMasteredBtn" class="fc-btn fc-btn-mastered">✓ Öğrendim</button>
+            <button type="button" id="fcReviewBtn" class="fc-btn fc-btn-review">↺ Tekrar</button>
+            <button type="button" id="fcResetBtn" class="fc-btn fc-btn-reset">Sıfırla</button>
+          </div>
+          <button type="button" id="fcNextBtn" class="fc-nav-btn" aria-label="Sonraki kart">›</button>
+        </div>
+
+        <div class="fc-shortcuts">
+          <span><kbd>Boşluk</kbd> Çevir</span>
+          <span><kbd>←</kbd> <kbd>→</kbd> Gez</span>
+          <span><kbd>1</kbd> Öğrendim</span>
+          <span><kbd>2</kbd> Tekrar</span>
+          <span><kbd>3</kbd> Sıfırla</span>
+          <span><kbd>S</kbd> Ses</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Karşılaştırma Görünümü -->
+    <section id="compareView" class="compare-panel hidden" aria-label="İki profil karşılaştırması">
+      <div id="compareCards" class="compare-cards"></div>
+      <div id="compareSummary" class="compare-summary-grid"></div>
+      <div id="compareFilterInfo" class="list-meta-text"></div>
+      <div id="compareList" class="compare-list"></div>
+      <nav id="comparePagination" class="pagination" aria-label="Karşılaştırma sayfalama"></nav>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    B1+ → B2 1.000 İngilizce Kelime Takip • Vercel &amp; Upstash Redis
+  </footer>
+
+  <!-- Senkronizasyon Modalı -->
+  <div id="syncModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="syncModalTitle" class="modal-title">Canlı Senkronizasyon</h2>
+        <button type="button" id="syncModalClose" class="modal-close" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="syncNotice" class="notice-box"></div>
+
+        <div class="field">
+          <label for="roomInput" class="field-label">Ortak Oda Kodu</label>
+          <input type="text" id="roomInput" class="input" placeholder="örn: ahmet-elif-b2" autocomplete="off" />
+          <span class="field-hint">En az 3 karakter (harf, rakam, - veya _). İki cihazda da aynı kodu girince ilerlemeler otomatik eşitlenir.</span>
+        </div>
+
+        <div class="field">
+          <label for="pinInput" class="field-label">Erişim Şifresi (isteğe bağlı)</label>
+          <input type="password" id="pinInput" class="input" placeholder="APP_PIN tanımlıysa gir" autocomplete="off" />
+          <span class="field-hint">Vercel ortam değişkenlerine <code>APP_PIN</code> eklediysen gerekir; eklemediysen boş bırak.</span>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="connectRoomBtn" class="btn btn-primary">Odaya Bağlan</button>
+          <button type="button" id="copyRoomLinkBtn" class="btn btn-secondary">Bağlantıyı Kopyala</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="btn-row">
+          <button type="button" id="forceSyncBtn" class="btn btn-secondary btn-sm">↻ Şimdi Eşitle</button>
+          <button type="button" id="pushLocalBtn" class="btn btn-secondary btn-sm">↑ Yerel Veriyi Gönder</button>
+          <button type="button" id="disconnectRoomBtn" class="btn btn-danger btn-sm">Bağlantıyı Kes</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="syncModalDoneBtn" class="btn btn-secondary">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ayarlar Modalı -->
+  <div id="settingsModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" class="modal-title">Ayarlar</h2>
+        <button type="button" id="settingsModalClose" class="modal-close" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="modal-body">
+        <h3 class="setting-section-title">Profil İsimleri &amp; Günlük Hedef</h3>
+
+        <div class="field">
+          <label for="nameSharedInput" class="field-label">Ortak Liste Adı</label>
+          <input type="text" id="nameSharedInput" class="input" maxlength="28" />
+        </div>
+
+        <div class="field">
+          <label for="nameP1Input" class="field-label">Kişi 1 Adı</label>
+          <input type="text" id="nameP1Input" class="input" maxlength="28" />
+        </div>
+
+        <div class="field">
+          <label for="nameP2Input" class="field-label">Kişi 2 Adı</label>
+          <input type="text" id="nameP2Input" class="input" maxlength="28" />
+        </div>
+
+        <div class="field">
+          <label for="dailyGoalInput" class="field-label">Aktif Profil Günlük Hedefi (1–200)</label>
+          <input type="number" id="dailyGoalInput" class="input" min="1" max="200" />
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 class="setting-section-title">Yedekleme</h3>
+        <div class="btn-row">
+          <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm">↓ JSON Yedek İndir</button>
+          <button type="button" id="importJsonBtn" class="btn btn-secondary btn-sm">↑ JSON Yedek Yükle</button>
+          <input type="file" id="importFileInput" class="hidden" accept="application/json,.json" />
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 class="setting-section-title">Tehlikeli Bölge</h3>
+        <div class="notice-box notice-warn">
+          Bu işlem <strong id="resetProfileLabel"></strong> profilindeki tüm işaretlemeleri siler. Bağlı bir oda varsa buluttaki kayıtlar da sıfırlanır.
+        </div>
+
+        <div class="field">
+          <label for="resetConfirmInput" class="field-label">Onaylamak için <code>SIFIRLA</code> yaz</label>
+          <input type="text" id="resetConfirmInput" class="input" placeholder="SIFIRLA" autocomplete="off" />
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="resetProfileBtn" class="btn btn-danger btn-sm">Aktif Profili Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="settingsCancelBtn" class="btn btn-secondary">Vazgeç</button>
+        <button type="button" id="saveSettingsBtn" class="btn btn-primary">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/words-1.js"></script>
+  <script src="/words-2.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
