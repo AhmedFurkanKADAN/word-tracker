@@ -1,0 +1,10 @@
+{
+  "name": "b1-b2-kelime-ortak",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "B1+ -> B2 1.000 İngilizce Kelime - İki cihaz canlı ortak takip (Vercel + Upstash Redis)",
+  "engines": {
+    "node": ">=18"
+  }
+}
